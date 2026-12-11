@@ -67,3 +67,45 @@ class EventSerializer(serializers.ModelSerializer):
             })
 
         return attrs
+
+
+class EventSearchSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False, allow_blank=True)
+    venue = serializers.CharField(required=False, allow_blank=True)
+    category = serializers.CharField(required=False, allow_blank=True)
+    date_from = serializers.DateField(required=False)
+    date_to = serializers.DateField(required=False)
+    min_price = serializers.DecimalField(
+        required=False,
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+    )
+    max_price = serializers.DecimalField(
+        required=False,
+        max_digits=10,
+        decimal_places=2,
+        min_value=0,
+    )
+
+    def validate(self, attrs):
+        date_from = attrs.get("date_from")
+        date_to = attrs.get("date_to")
+        min_price = attrs.get("min_price")
+        max_price = attrs.get("max_price")
+
+        if date_from and date_to and date_from > date_to:
+            raise serializers.ValidationError({
+                "date_to": "End date must be on or after the start date."
+            })
+
+        if (
+            min_price is not None
+            and max_price is not None
+            and min_price > max_price
+        ):
+            raise serializers.ValidationError({
+                "max_price": "Maximum price must be greater than or equal to minimum price."
+            })
+
+        return attrs
