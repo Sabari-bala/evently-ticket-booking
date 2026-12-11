@@ -10,6 +10,7 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "testserver"]
 
 INSTALLED_APPS = [
     'apps.accounts',
+    'apps.events',
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
