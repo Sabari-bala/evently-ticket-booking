@@ -2,14 +2,31 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.generics import ListAPIView
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.events.models import Event
+from apps.events.models import Booking, Event
 from apps.events.permissions import IsAdminRole
-from apps.events.serializers import EventSearchSerializer, EventSerializer
-from apps.events.services import EventCodeConflict, create_event
+from apps.events.serializers import (
+    BookingRequestSerializer,
+    BookingSerializer,
+    EventSearchSerializer,
+    EventSerializer,
+)
+from apps.events.services import (
+    EventCodeConflict,
+    EventNotBookable,
+    EventNotFound,
+    InsufficientSeats,
+    BookingAlreadyCancelled,
+    BookingNotFound,
+    BookingNotOwned,
+    CancellationNotAllowed,
+    cancel_booking,
+    create_booking,
+    create_event,
+)
 
 
 class EventCollectionView(APIView):
@@ -99,3 +116,83 @@ class EventSearchView(ListAPIView):
             )
 
         return queryset.order_by("start_at")
+
+
+class BookEventView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, event_id):
+        request_serializer = BookingRequestSerializer(data=request.data)
+        request_serializer.is_valid(raise_exception=True)
+
+        try:
+            booking = create_booking(
+                event_id=event_id,
+                user=request.user,
+                tickets=request_serializer.validated_data["tickets"],
+            )
+        except EventNotFound:
+            return Response(
+                {"detail": "Event not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except EventNotBookable:
+            return Response(
+                {"detail": "This event has already started."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except InsufficientSeats:
+            return Response(
+                {"detail": "Not enough seats are available."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            BookingSerializer(booking).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class MyBookingsView(ListAPIView):
+    permission_classes = [IsAuthenticated]
+    serializer_class = BookingSerializer
+
+    def get_queryset(self):
+        return Booking.objects.filter(
+            user=self.request.user
+        ).select_related("event")
+
+class CancelBookingView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, booking_id):
+        try:
+            booking = cancel_booking(
+                booking_id=booking_id,
+                user=request.user,
+            )
+        except BookingNotFound:
+            return Response(
+                {"detail": "Booking not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except BookingNotOwned:
+            return Response(
+                {"detail": "You cannot cancel another user's booking."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        except BookingAlreadyCancelled:
+            return Response(
+                {"detail": "This booking has already been cancelled."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except CancellationNotAllowed:
+            return Response(
+                {"detail": "Bookings cannot be cancelled after the event starts."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            BookingSerializer(booking).data,
+            status=status.HTTP_200_OK,
+        )

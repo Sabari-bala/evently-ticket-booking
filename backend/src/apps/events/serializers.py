@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.events.models import Event
+from apps.events.models import Booking, Event
 
 
 class EventSerializer(serializers.ModelSerializer):
@@ -109,3 +109,26 @@ class EventSearchSerializer(serializers.Serializer):
             })
 
         return attrs
+
+
+class BookingRequestSerializer(serializers.Serializer):
+    tickets = serializers.IntegerField(min_value=1)
+
+
+class BookingSerializer(serializers.ModelSerializer):
+    event_name = serializers.CharField(source="event.name", read_only=True)
+    event_code = serializers.CharField(source="event.event_code", read_only=True)
+
+    class Meta:
+        model = Booking
+        fields = [
+            "id",
+            "event",
+            "event_name",
+            "event_code",
+            "tickets",
+            "total_price",
+            "booked_at",
+            "status",
+        ]
+        read_only_fields = fields

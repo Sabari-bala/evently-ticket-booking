@@ -67,3 +67,43 @@ class Event(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.event_code})"
+
+class Booking(models.Model):
+    class Status(models.TextChoices):
+        CONFIRMED = "CONFIRMED", "Confirmed"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="bookings",
+    )
+    event = models.ForeignKey(
+        Event,
+        on_delete=models.PROTECT,
+        related_name="bookings",
+    )
+    tickets = models.PositiveIntegerField()
+    total_price = models.DecimalField(max_digits=12, decimal_places=2)
+    booked_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(
+        max_length=10,
+        choices=Status.choices,
+        default=Status.CONFIRMED,
+    )
+
+    class Meta:
+        ordering = ["-booked_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(tickets__gt=0),
+                name="booking_tickets_positive",
+            ),
+            models.CheckConstraint(
+                condition=Q(total_price__gte=0),
+                name="booking_total_price_nonnegative",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Booking {self.pk} - {self.user.email}"
