@@ -66,7 +66,38 @@ class EventSerializer(serializers.ModelSerializer):
                 "available_seats": "Available seats cannot exceed total seats."
             })
 
+        if self.instance is not None:
+            from django.db.models import Sum
+
+            from apps.events.models import Booking
+
+            confirmed_tickets = Booking.objects.filter(
+                event=self.instance,
+                status=Booking.Status.CONFIRMED,
+            ).aggregate(total=Sum("tickets"))["total"] or 0
+
+            effective_total = attrs.get(
+                "total_seats", self.instance.total_seats
+            )
+            effective_available = attrs.get(
+                "available_seats", self.instance.available_seats
+            )
+
+            if effective_total < confirmed_tickets:
+                raise serializers.ValidationError({
+                    "total_seats": "Total seats cannot be less than confirmed bookings."
+                })
+
+            if effective_available + confirmed_tickets > effective_total:
+                raise serializers.ValidationError({
+                    "available_seats": "Available seats plus confirmed bookings cannot exceed total seats."
+                })
+
         return attrs
+
+
+class AddSeatsRequestSerializer(serializers.Serializer):
+    seats = serializers.IntegerField(min_value=1)
 
 
 class EventSearchSerializer(serializers.Serializer):

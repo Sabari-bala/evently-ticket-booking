@@ -131,3 +131,74 @@ def cancel_booking(*, booking_id, user):
         booking.save(update_fields=["status"])
 
         return booking
+
+class EventHasBookings(Exception):
+    """Raised when an event with booking history cannot be deleted."""
+
+
+def update_event(*, event_id, data):
+    from django.core.exceptions import ValidationError
+
+    with transaction.atomic():
+        try:
+            event = Event.objects.select_for_update().get(pk=event_id)
+        except Event.DoesNotExist as exc:
+            raise EventNotFound from exc
+
+        for field, value in data.items():
+            setattr(event, field, value)
+
+        from django.db.models import Sum
+
+        from apps.events.models import Booking
+
+        confirmed_tickets = Booking.objects.filter(
+            event=event,
+            status=Booking.Status.CONFIRMED,
+        ).aggregate(total=Sum("tickets"))["total"] or 0
+
+        if event.total_seats < confirmed_tickets:
+            raise ValidationError({
+                "total_seats": "Total seats cannot be less than confirmed bookings."
+            })
+
+        if event.available_seats + confirmed_tickets > event.total_seats:
+            raise ValidationError({
+                "available_seats": "Available seats plus confirmed bookings cannot exceed total seats."
+            })
+
+        event.full_clean(validate_unique=False)
+        event.save()
+
+        return event
+
+
+def delete_event(*, event_id):
+    with transaction.atomic():
+        try:
+            event = Event.objects.select_for_update().get(pk=event_id)
+        except Event.DoesNotExist as exc:
+            raise EventNotFound from exc
+
+        if event.bookings.exists():
+            raise EventHasBookings
+
+        event.delete()
+
+
+def add_event_seats(*, event_id, seats):
+    from django.db.models import F
+
+    with transaction.atomic():
+        try:
+            event = Event.objects.select_for_update().get(pk=event_id)
+        except Event.DoesNotExist as exc:
+            raise EventNotFound from exc
+
+        Event.objects.filter(pk=event_id).update(
+            total_seats=F("total_seats") + seats,
+            available_seats=F("available_seats") + seats,
+        )
+
+        event.refresh_from_db()
+        return event

@@ -11,11 +11,13 @@ from apps.events.permissions import IsAdminRole
 from apps.events.serializers import (
     BookingRequestSerializer,
     BookingSerializer,
+    AddSeatsRequestSerializer,
     EventSearchSerializer,
     EventSerializer,
 )
 from apps.events.services import (
     EventCodeConflict,
+    EventHasBookings,
     EventNotBookable,
     EventNotFound,
     InsufficientSeats,
@@ -23,9 +25,12 @@ from apps.events.services import (
     BookingNotFound,
     BookingNotOwned,
     CancellationNotAllowed,
+    add_event_seats,
     cancel_booking,
     create_booking,
     create_event,
+    delete_event,
+    update_event,
 )
 
 
@@ -194,5 +199,84 @@ class CancelBookingView(APIView):
 
         return Response(
             BookingSerializer(booking).data,
+            status=status.HTTP_200_OK,
+        )
+
+class EventDetailView(APIView):
+    permission_classes = [IsAdminRole]
+
+    def put(self, request, event_id):
+        try:
+            event = Event.objects.get(pk=event_id)
+        except Event.DoesNotExist:
+            return Response(
+                {"detail": "Event not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        serializer = EventSerializer(
+            event,
+            data=request.data,
+        )
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            updated_event = update_event(
+                event_id=event_id,
+                data=serializer.validated_data,
+            )
+        except EventNotFound:
+            return Response(
+                {"detail": "Event not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except ValidationError as exc:
+            return Response(
+                {"detail": exc.message_dict if hasattr(exc, "message_dict") else exc.messages},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(
+            EventSerializer(updated_event).data,
+            status=status.HTTP_200_OK,
+        )
+
+    def delete(self, request, event_id):
+        try:
+            delete_event(event_id=event_id)
+        except EventNotFound:
+            return Response(
+                {"detail": "Event not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        except EventHasBookings:
+            return Response(
+                {"detail": "Events with booking history cannot be deleted."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class AddEventSeatsView(APIView):
+    permission_classes = [IsAdminRole]
+
+    def post(self, request, event_id):
+        serializer = AddSeatsRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        try:
+            event = add_event_seats(
+                event_id=event_id,
+                seats=serializer.validated_data["seats"],
+            )
+        except EventNotFound:
+            return Response(
+                {"detail": "Event not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return Response(
+            EventSerializer(event).data,
             status=status.HTTP_200_OK,
         )
