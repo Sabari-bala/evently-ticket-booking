@@ -1,5 +1,6 @@
 import pytest
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.accounts.models import User
 
@@ -25,6 +26,9 @@ def test_register_creates_user_and_returns_jwt_tokens(api_client):
     assert response.data["email"] == "testuser@example.com"
     assert response.data["name"] == "Test User"
     assert response.data["role"] == "USER"
+    access_token = AccessToken(response.data["access"])
+    assert access_token["email"] == "testuser@example.com"
+    assert access_token["name"] == "Test User"
     assert "access" in response.data
     assert "refresh" in response.data
     assert User.objects.filter(email="testuser@example.com").exists()
@@ -70,6 +74,9 @@ def test_login_returns_jwt_tokens_for_valid_credentials(api_client):
     )
 
     assert response.status_code == 200
+    access_token = AccessToken(response.data["access"])
+    assert access_token["email"] == "login@example.com"
+    assert access_token["name"] == "Login User"
     assert "access" in response.data
     assert "refresh" in response.data
 
@@ -151,4 +158,6 @@ def test_refresh_endpoint_returns_new_access_token(api_client):
     )
 
     assert refresh_response.status_code == 200
+    refreshed_access = AccessToken(refresh_response.data["access"])
+    assert refreshed_access["email"] == "refresh@example.com"
     assert "access" in refresh_response.data
