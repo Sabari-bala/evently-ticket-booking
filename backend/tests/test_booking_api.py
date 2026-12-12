@@ -151,7 +151,12 @@ def test_booking_history_returns_only_current_users_bookings(
 
     assert my_response.status_code == 200
     assert len(my_response.data) == 1
+    from rest_framework.fields import DateTimeField
+
     assert my_response.data[0]["tickets"] == 1
+    assert my_response.data[0]["event_start_at"] == DateTimeField().to_representation(
+        booking_event.start_at
+    )
 
 @pytest.fixture
 def confirmed_booking(booking_user, booking_event):

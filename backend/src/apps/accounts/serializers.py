@@ -1,11 +1,19 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from apps.accounts.models import User
+class DuplicateEmailConflict(APIException):
+    status_code = 409
+    default_detail = "An account with this email already exists."
+    default_code = "duplicate_email"
+
 
 
 class RegisterSerializer(serializers.ModelSerializer):
+    email = serializers.EmailField(validators=[])
+
     password = serializers.CharField(
         write_only=True,
         validators=[validate_password],
@@ -19,9 +27,7 @@ class RegisterSerializer(serializers.ModelSerializer):
         normalized_email = value.strip().lower()
 
         if User.objects.filter(email__iexact=normalized_email).exists():
-            raise serializers.ValidationError(
-                "An account with this email already exists."
-            )
+            raise DuplicateEmailConflict()
 
         return normalized_email
 

@@ -149,6 +149,7 @@ class BookingRequestSerializer(serializers.Serializer):
 class BookingSerializer(serializers.ModelSerializer):
     event_name = serializers.CharField(source="event.name", read_only=True)
     event_code = serializers.CharField(source="event.event_code", read_only=True)
+    event_start_at = serializers.DateTimeField(source="event.start_at", read_only=True)
 
     class Meta:
         model = Booking
@@ -157,6 +158,7 @@ class BookingSerializer(serializers.ModelSerializer):
             "event",
             "event_name",
             "event_code",
+            "event_start_at",
             "tickets",
             "total_price",
             "booked_at",

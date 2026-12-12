@@ -48,7 +48,7 @@ def test_register_rejects_duplicate_email(api_client):
         format="json",
     )
 
-    assert response.status_code == 400
+    assert response.status_code == 409
     assert User.objects.filter(email="duplicate@example.com").count() == 1
 
 
