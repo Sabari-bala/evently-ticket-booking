@@ -115,7 +115,6 @@ All endpoints use the `/api/` prefix.
 | GET | `/api/events` | List events |
 | GET | `/api/events/search` | Search and filter |
 | POST | `/api/events` | Create event (admin) |
-| GET | `/api/events/<id>` | Retrieve event |
 | PUT | `/api/events/<id>` | Update event (admin) |
 | DELETE | `/api/events/<id>` | Delete event (admin) |
 | POST | `/api/events/<id>/add-seats` | Add seats (admin) |
@@ -148,11 +147,11 @@ Run from `backend`:
 
 `python -m pytest --cov=src/apps --cov-report=term-missing`
 
-Latest recorded local result:
-- 82 tests passed.
-- 478 statements.
+Latest verified CI result:
+- 84 tests passed.
+- 478 backend application statements.
 - 0 missed statements.
-- 100% backend coverage.
+- 100% backend application coverage.
 
 ### Frontend
 
