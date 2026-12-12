@@ -316,3 +316,19 @@ def test_event_with_booking_history_cannot_be_deleted(
 
     assert response.status_code == 400
     assert Event.objects.filter(pk=managed_event.id).exists()
+
+@pytest.mark.django_db
+def test_event_detail_is_public(managed_event):
+    response = APIClient().get(f"/api/events/{managed_event.id}")
+
+    assert response.status_code == 200
+    assert response.data["id"] == managed_event.id
+    assert response.data["name"] == managed_event.name
+
+
+@pytest.mark.django_db
+def test_event_detail_returns_not_found_for_unknown_event():
+    response = APIClient().get("/api/events/999999")
+
+    assert response.status_code == 404
+    assert response.data["detail"] == "Event not found."

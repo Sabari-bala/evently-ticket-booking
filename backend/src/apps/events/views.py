@@ -203,7 +203,24 @@ class CancelBookingView(APIView):
         )
 
 class EventDetailView(APIView):
-    permission_classes = [IsAdminRole]
+    def get_permissions(self):
+        if self.request.method == "GET":
+            return [AllowAny()]
+        return [IsAdminRole()]
+
+    def get(self, request, event_id):
+        try:
+            event = Event.objects.get(pk=event_id)
+        except Event.DoesNotExist:
+            return Response(
+                {"detail": "Event not found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return Response(
+            EventSerializer(event).data,
+            status=status.HTTP_200_OK,
+        )
 
     def put(self, request, event_id):
         try:
