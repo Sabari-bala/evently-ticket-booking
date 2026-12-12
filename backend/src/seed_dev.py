@@ -1,203 +1,102 @@
-"""DEVELOPMENT ONLY: Destructive seed script. Deletes existing users, events and bookings. Never run against production."""
-
-"""DEVELOPMENT ONLY: Destructive seed script. Deletes existing users, events and bookings. Never run against production."""
-
-# Event Ticket Booking System
-
-A full-stack event booking application built using Django REST Framework, React and SQLite.
-
-## Technology Stack
-
-**Backend:** Python 3.13, Django 5.2, Django REST Framework, Simple JWT, SQLite.
-
-**Frontend:** React 19, Vite, React Router, TanStack Query, Axios, Tailwind CSS and Lucide React.
-
-**Testing:** pytest, pytest-cov and Oxlint.
-
-## Features
-
-### Authentication
-- User registration and login.
-- JWT authentication.
-- Role-based access for customers and administrators.
-
-### Events
-- Browse upcoming events.
-- Search by event name and venue.
-- Filter by category, date and ticket price.
-- Admin event creation, editing and deletion.
-- Add seats to existing events.
-
-### Booking
-- Book one or multiple tickets.
-- Validate ticket quantities and available inventory.
-- Calculate and store booking totals.
-- Prevent bookings for past events.
-- Cancel eligible bookings.
-- Restore inventory after cancellation.
-- View personal booking history.
-
-## Architecture
-
-The React frontend communicates with the Django REST API using Axios.
-
-Django REST Framework handles authentication, permissions, request validation and API responses. Business operations are separated into service-layer logic. SQLite stores user, event and booking data.
-
-## Project Structure
-
-- `backend/src/apps/accounts/` - User authentication and account management.
-- `backend/src/apps/events/` - Events, bookings and business logic.
-- `backend/src/config/` - Django configuration.
-- `backend/tests/` - Backend automated tests.
-- `frontend/src/pages/` - Application pages.
-- `frontend/src/context/` - Authentication context.
-- `frontend/src/services/` - API communication.
-- `.github/workflows/ci.yml` - GitHub Actions workflow.
-- `prompts/` - AI conversation exports required by the assessment.
-
-## Setup
-
-### Requirements
-- Python 3.13
-- Node.js 22
-- npm
-- Git
-
-### Backend
-
-From the project root:
-
-1. Enter `backend`.
-2. Create a virtual environment using `python -m venv .venv`.
-3. Activate it using `.\.venv\Scripts\Activate.ps1`.
-4. Install dependencies using `pip install -r requirements.txt`.
-5. Return to the root and copy `.env.example` to `.env`.
-6. Configure a new Django secret key.
-7. Enter `backend\src`.
-8. Run `python manage.py migrate`.
-9. Run `python manage.py runserver`.
-
-Backend URL: http://127.0.0.1:8000/
-
-Create an administrator using `python manage.py createsuperuser` from `backend\src`.
-
-### Frontend
-
-Open another terminal, enter `frontend`, and run:
-
-- `npm install`
-- `npm run dev`
-
-Frontend URL: http://localhost:5173/
-
-## API Endpoints
-
-All endpoints use the `/api/` prefix.
-
-### Authentication
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/auth/register` | Register |
-| POST | `/api/auth/login` | Login |
-| POST | `/api/auth/refresh` | Refresh JWT |
-
-### Events
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/api/events` | List events |
-| GET | `/api/events/search` | Search and filter |
-| POST | `/api/events` | Create event (admin) |
-| GET | `/api/events/<id>` | Retrieve event |
-| PUT | `/api/events/<id>` | Update event (admin) |
-| DELETE | `/api/events/<id>` | Delete event (admin) |
-| POST | `/api/events/<id>/add-seats` | Add seats (admin) |
-| POST | `/api/events/<id>/book` | Book tickets |
-
-### Bookings
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/api/bookings/me` | View personal bookings |
-| POST | `/api/bookings/<id>/cancel` | Cancel booking |
-
-Protected endpoints require JWT authentication. Administrator operations require administrator permissions.
-
-## Database Models
-
-**User:** Name, email, password hash, role and account status.
-
-**Event:** Event code, name, description, venue, category, start date, ticket price, total seats and available seats.
-
-**Booking:** User, event, ticket quantity, total price, booking date and status.
-
-Database constraints enforce important data integrity rules.
-
-## Testing
-
-### Backend
-
-Run from `backend`:
-
-`python -m pytest --cov=src/apps --cov-report=term-missing`
-
-Latest local result:
-- 82 tests passed.
-- 478 statements.
-- 0 missed statements.
-- 100% backend coverage.
-
-### Frontend
-
-Run `npm run lint` to check code quality.
-
-Run `npm run build` to create the production build.
-
-Latest local result:
-- Lint: 0 warnings and 0 errors.
-- Production build: successful.
-
-## Continuous Integration
-
-GitHub Actions is configured in `.github/workflows/ci.yml`.
-
-It runs backend tests, frontend linting and the frontend production build on pushes and pull requests targeting main or master.
-
-## Screenshots
-
-### 1. Authentication
-![Registration and login](screenshots/01-authentication.png)
-
-### 2. Event listing
-![Upcoming events dashboard](screenshots/02-events-dashboard.png)
-
-### 3. Ticket booking
-![Ticket booking](screenshots/03-ticket-booking.png)
-
-### 4. My bookings
-![Customer booking history](screenshots/04-my-bookings.png)
-
-### 5. Administrator dashboard
-![Administrator event management](screenshots/05-admin-dashboard.png)
-
-## My AI Usage
-
-AI assistance was used for technical explanations, debugging support, test design, implementation review and documentation.
-
-Suggestions were reviewed and tested against the application. Local backend tests, frontend linting and production builds were used to verify the implementation.
-
-Complete, unedited AI conversation exports required by the assessment must be maintained in the prompts directory, with only permitted sensitive information redacted.
-
-## Security
-
-- Never commit `.env` or real credentials.
-- Use a newly generated secret key.
-- Set `DJANGO_DEBUG=False` in production.
-- Configure production hosts and CORS origins.
-- Use HTTPS in production.
-- Never expose access tokens or passwords.
-
-## License
-
-Specify the applicable license before public distribution.
+"""Create local Evently demo accounts and sample data.
+
+Run from backend/src with:
+    python seed_dev.py
+
+This script is for local development only. It does not delete or reset data.
+"""
+
+from datetime import timedelta
+from decimal import Decimal
+
+
+ADMIN_EMAIL = "admin@evently.local"
+ADMIN_PASSWORD = "Evently@2026#Admin"
+CUSTOMER_EMAIL = "customer@evently.local"
+CUSTOMER_PASSWORD = "Evently@2026#User"
+
+
+def seed_demo_data():
+    """Create the local demo users and one sample event idempotently."""
+    from django.utils import timezone
+
+    from apps.accounts.models import User
+    from apps.events.models import Event
+
+    admin, admin_created = User.objects.get_or_create(
+        email=ADMIN_EMAIL,
+        defaults={
+            "name": "Evently Admin",
+            "role": User.Role.ADMIN,
+            "is_staff": True,
+            "is_superuser": True,
+            "is_active": True,
+        },
+    )
+    if admin_created:
+        admin.set_password(ADMIN_PASSWORD)
+        admin.save(update_fields=["password"])
+    else:
+        admin_fields = []
+        if admin.role != User.Role.ADMIN:
+            admin.role = User.Role.ADMIN
+            admin_fields.append("role")
+        if not admin.is_staff:
+            admin.is_staff = True
+            admin_fields.append("is_staff")
+        if not admin.is_superuser:
+            admin.is_superuser = True
+            admin_fields.append("is_superuser")
+        if not admin.is_active:
+            admin.is_active = True
+            admin_fields.append("is_active")
+        if admin_fields:
+            admin.save(update_fields=admin_fields)
+
+    customer, customer_created = User.objects.get_or_create(
+        email=CUSTOMER_EMAIL,
+        defaults={
+            "name": "Evently Customer",
+            "role": User.Role.USER,
+            "is_active": True,
+        },
+    )
+    if customer_created:
+        customer.set_password(CUSTOMER_PASSWORD)
+        customer.save(update_fields=["password"])
+
+    event, _ = Event.objects.get_or_create(
+        event_code="EVT-LOCAL-001",
+        defaults={
+            "name": "Evently Developer Meetup",
+            "description": "A sample event for local booking demonstrations.",
+            "venue": "Chennai Trade Centre",
+            "category": "Technology",
+            "start_at": timezone.now() + timedelta(days=14),
+            "ticket_price": Decimal("499.00"),
+            "total_seats": 100,
+            "available_seats": 100,
+            "created_by": admin,
+        },
+    )
+
+    return {"admin": admin, "customer": customer, "event": event}
+
+
+def main():
+    import os
+
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+
+    import django
+
+    django.setup()
+    seed_demo_data()
+    print("Evently local demo data is ready.")
+    print(f"Admin: {ADMIN_EMAIL}")
+    print(f"Customer: {CUSTOMER_EMAIL}")
+    print("Existing passwords and bookings are not reset.")
+
+
+if __name__ == "__main__":
+    main()

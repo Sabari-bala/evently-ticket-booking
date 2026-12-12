@@ -31,7 +31,7 @@ jobs:
       - name: Run tests with coverage
         working-directory: backend
         env:
-          DJANGO_SECRET_KEY: ci-test-secret-key
+          DJANGO_SECRET_KEY: evently-ci-test-secret-key-with-more-than-32-bytes
           DJANGO_DEBUG: "True"
         run: |
           python -m pytest --cov=src/apps --cov-report=term-missing
