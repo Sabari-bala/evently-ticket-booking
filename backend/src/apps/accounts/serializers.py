@@ -4,11 +4,12 @@ from rest_framework.exceptions import APIException
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from apps.accounts.models import User
+
+
 class DuplicateEmailConflict(APIException):
     status_code = 409
     default_detail = "An account with this email already exists."
     default_code = "duplicate_email"
-
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -41,4 +42,5 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
         token = super().get_token(user)
         token["role"] = user.role
         token["name"] = user.name
+        token["email"] = user.email
         return token
