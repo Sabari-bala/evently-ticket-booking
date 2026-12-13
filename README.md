@@ -1,206 +1,306 @@
-# Event Ticket Booking System
+# Evently — Event ticket booking system
 
-A full-stack event booking application built using Django REST Framework, React and SQLite.
-
-## Technology Stack
-
-**Backend:** Python 3.13, Django 5.2, Django REST Framework, Simple JWT, SQLite.
-
-**Frontend:** React 19, Vite, React Router, TanStack Query, Axios, Tailwind CSS and Lucide React.
-
-**Testing:** pytest, pytest-cov and Oxlint.
+Evently is a full-stack event ticket booking application built with
+Django REST Framework and React. Users can discover events, book
+tickets, manage bookings, and view their booking history.
+Administrators can manage events and ticket inventory.
 
 ## Features
 
-### Authentication
-- User registration and login.
-- JWT authentication.
-- Role-based access for customers and administrators.
+### User accounts
+- Register and sign in with email and password.
+- Authenticate API requests with JSON Web Tokens (JWT).
+- Enforce customer and administrator permissions.
 
-### Events
-- Browse upcoming events.
+### Event discovery and management
+- Browse upcoming events and view event details.
 - Search by event name and venue.
-- Filter by category, date and ticket price.
-- Admin event creation, editing and deletion.
-- Add seats to existing events.
+- Filter by category, date range, and ticket price.
+- Create, update, and delete events as an administrator.
+- Add seats to an existing event.
+- Validate event codes, dates, prices, and seat capacity.
 
-### Booking
-- Book one or multiple tickets.
-- Validate ticket quantities and available inventory.
-- Calculate and store booking totals.
-- Prevent bookings for past events.
-- Cancel eligible bookings.
-- Restore inventory after cancellation.
+### Ticket booking
+- Book one or more tickets for an event.
+- Check availability and calculate the booking total.
+- Prevent bookings after an event has started or when seats are
+  unavailable.
 - View personal booking history.
+- Cancel eligible bookings and return seats to inventory.
+
+## Technology stack
+
+| Area | Technologies |
+|---|---|
+| Backend | Python 3.13, Django 5.2, Django REST Framework |
+| Authentication | Simple JWT |
+| Database | SQLite |
+| Frontend | React 19, Vite, React Router |
+| Data and API | TanStack Query, Axios |
+| Styling and icons | Tailwind CSS, Lucide React |
+| Backend tests | pytest, pytest-django, pytest-cov |
+| Frontend checks | Oxlint, Vite production build |
+| CI | GitHub Actions |
 
 ## Architecture
 
-The React frontend communicates with the Django REST API using Axios.
+The React application communicates with the Django REST API over
+HTTP. Axios handles API requests, while TanStack Query manages
+server state and cache updates.
 
-Django REST Framework handles authentication, permissions, request validation and API responses. Business operations are separated into service-layer logic. SQLite stores user, event and booking data.
+The backend separates responsibilities across:
+- **Models:** users, events, bookings, and database constraints.
+- **Serializers:** request validation and response representation.
+- **Views and permissions:** HTTP endpoints and role-based access.
+- **Services:** event management, booking, cancellation, and
+  inventory operations.
 
-## Project Structure
+Booking and cancellation operations use database transactions
+to keep ticket inventory and booking records consistent.
 
-- `backend/src/apps/accounts/` - User authentication and account management.
-- `backend/src/apps/events/` - Events, bookings and business logic.
-- `backend/src/config/` - Django configuration.
-- `backend/tests/` - Backend automated tests.
-- `frontend/src/pages/` - Application pages.
-- `frontend/src/context/` - Authentication context.
-- `frontend/src/services/` - API communication.
-- `.github/workflows/ci.yml` - GitHub Actions workflow.
-- `prompts/` - AI-use disclosure and any assessment-required conversation exports.
+## Project structure
 
-## Setup
+```text
+.
+├── .github/workflows/ci.yml
+├── backend/
+│   ├── src/
+│   │   ├── apps/
+│   │   │   ├── accounts/
+│   │   │   └── events/
+│   │   ├── config/
+│   │   └── seed_dev.py
+│   ├── tests/
+│   ├── requirements.txt
+│   └── pytest.ini
+├── frontend/
+│   ├── src/
+│   │   ├── context/
+│   │   ├── pages/
+│   │   └── services/
+│   ├── package.json
+│   └── package-lock.json
+├── prompts/
+│   └── ChatGPT_AI_Usage.md
+├── screenshots/
+└── .env.example
+```
 
-### Requirements
+## Getting started
+
+### Prerequisites
+
 - Python 3.13
-- Node.js 22
+- Node.js 22 or later
 - npm
 - Git
 
-### Backend
+### 1. Clone the repository
 
-From the project root:
+```bash
+git clone https://github.com/Sabari-bala/evently-ticket-booking.git
+cd evently-ticket-booking
+```
 
-1. Enter `backend`.
-2. Create a virtual environment using `python -m venv .venv`.
-3. Activate it using `.\.venv\Scripts\Activate.ps1`.
-4. Install dependencies using `pip install -r requirements.txt`.
-5. Return to the root and copy `.env.example` to `.env`.
-6. Replace `DJANGO_SECRET_KEY` with a newly generated secret key. Keep `DJANGO_DEBUG=True` only for local development.
-7. Enter `backend\src`.
-8. Run `python manage.py migrate`.
-9. Run `python seed_dev.py` to create the local demo accounts and sample event.
-10. Run `python manage.py runserver`.
+### 2. Configure environment variables
 
-Backend URL: http://127.0.0.1:8000/
+Create a `.env` file in the repository root using
+`.env.example` as the template.
 
-The seed command is idempotent: it does not delete existing users, bookings or events, and it does not reset existing demo-user passwords.
+**Windows PowerShell**
 
-**Local development demo accounts only:**
+```powershell
+Copy-Item .env.example .env
+```
+
+**macOS / Linux**
+
+```bash
+cp .env.example .env
+```
+
+Set `DJANGO_SECRET_KEY` to a newly generated secret. Generate one
+with:
+
+```bash
+python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+```
+
+Keep `DJANGO_DEBUG=True` only for local development. Do not commit
+the `.env` file.
+
+### 3. Set up and run the backend
+
+From the repository root:
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+cd src
+python manage.py migrate
+python seed_dev.py
+python manage.py runserver
+```
+
+For macOS / Linux, activate the virtual environment with
+`source .venv/bin/activate` instead.
+
+The API is available at
+[`http://127.0.0.1:8000/`](http://127.0.0.1:8000/).
+
+The project uses SQLite for local development. Django creates the
+database under `backend/db/` when required.
+
+### 4. Set up and run the frontend
+
+Open a second terminal from the repository root:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+The frontend is available at
+[`http://localhost:5173/`](http://localhost:5173/).
+
+## Local demo accounts
+
+The seed script creates a sample event and these local development
+accounts:
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@evently.local` | `Evently@2026#Admin` |
+| Administrator | `admin@evently.local` | `Evently@2026#Admin` |
 | Customer | `customer@evently.local` | `Evently@2026#User` |
 
-Do not use these demo credentials outside local development. For a separate administrator account, use `python manage.py createsuperuser` from `backend\src`.
+The seed script is idempotent. It does not delete existing users,
+bookings, or events, and it does not reset existing demo-user
+passwords.
 
-### Frontend
+> [!WARNING]
+> These credentials are for local development only. Never use them
+> in a deployed environment. Create a separate administrator with
+> `python manage.py createsuperuser` when needed.
 
-Open another terminal, enter `frontend`, and run:
+## API overview
 
-- `npm install`
-- `npm run dev`
-
-Frontend URL: http://localhost:5173/
-
-## API Endpoints
-
-All endpoints use the `/api/` prefix.
+All application API routes use the `/api/` prefix.
 
 ### Authentication
 
-| Method | Endpoint | Purpose |
+| Method | Endpoint | Description |
 |---|---|---|
-| POST | `/api/auth/register` | Register |
-| POST | `/api/auth/login` | Login |
-| POST | `/api/auth/refresh` | Refresh JWT |
+| POST | `/api/auth/register` | Register a user |
+| POST | `/api/auth/login` | Obtain JWT tokens |
+| POST | `/api/auth/refresh` | Refresh an access token |
 
 ### Events
 
-| Method | Endpoint | Purpose |
+| Method | Endpoint | Access |
 |---|---|---|
-| GET | `/api/events` | List events |
-| GET | `/api/events/search` | Search and filter |
-| POST | `/api/events` | Create event (admin) |
-| PUT | `/api/events/<id>` | Update event (admin) |
-| DELETE | `/api/events/<id>` | Delete event (admin) |
-| POST | `/api/events/<id>/add-seats` | Add seats (admin) |
-| POST | `/api/events/<id>/book` | Book tickets |
+| GET | `/api/events` | Authenticated users |
+| GET | `/api/events/<id>` | Public |
+| GET | `/api/events/search` | Authenticated users |
+| POST | `/api/events` | Administrator |
+| PUT | `/api/events/<id>` | Administrator |
+| DELETE | `/api/events/<id>` | Administrator |
+| POST | `/api/events/<id>/add-seats` | Administrator |
+| POST | `/api/events/<id>/book` | Authenticated users |
 
 ### Bookings
 
-| Method | Endpoint | Purpose |
+| Method | Endpoint | Access |
 |---|---|---|
-| GET | `/api/bookings/me` | View personal bookings |
-| POST | `/api/bookings/<id>/cancel` | Cancel booking |
+| GET | `/api/bookings/me` | Authenticated user |
+| POST | `/api/bookings/<id>/cancel` | Booking owner |
 
-Protected endpoints require JWT authentication. Administrator operations require administrator permissions.
+Protected endpoints require a JWT access token. Administrator
+operations require an administrator account.
 
-## Database Models
+## Data model
 
-**User:** Name, email, password hash, role and account status.
+- **User:** name, email, password hash, role, and account status.
+- **Event:** event code, title, description, venue, category,
+  start time, ticket price, and seat inventory.
+- **Booking:** user, event, ticket quantity, total price, booking
+  timestamp, and status.
 
-**Event:** Event code, name, description, venue, category, start date, ticket price, total seats and available seats.
-
-**Booking:** User, event, ticket quantity, total price, booking date and status.
-
-Database constraints enforce important data integrity rules.
+Database constraints protect important invariants, including
+positive ticket quantities and prices, unique event codes, and
+available seats not exceeding total seats.
 
 ## Testing
 
-### Backend
+Run backend tests from the `backend/` directory:
 
-Run from `backend`:
+```bash
+python -m pytest --cov=src/apps --cov-report=term-missing
+```
 
-`python -m pytest --cov=src/apps --cov-report=term-missing`
+Run frontend checks from the `frontend/` directory:
 
-Latest verified CI result:
-- 84 tests passed.
-- 478 backend application statements.
-- 0 missed statements.
-- 100% backend application coverage.
+```bash
+npm ci
+npm run lint
+npm run build
+```
 
-### Frontend
+### Latest verified CI results
 
-Run `npm run lint` to check code quality.
+The latest successful GitHub Actions run on `main`
+([run #49112599373](https://github.com/Sabari-bala/evently-ticket-booking/actions/runs/49112599373))
+reported:
 
-Run `npm run build` to create the production build.
+| Check | Result |
+|---|---:|
+| Backend tests | 87 passed |
+| Backend application coverage | 99% (507 statements, 5 missed) |
+| Frontend lint | 0 warnings, 0 errors |
+| Frontend production build | Passed |
+| npm audit | 0 vulnerabilities reported |
 
-Latest recorded local result:
-- Lint: 0 warnings and 0 errors.
-- Production build: successful.
+These figures describe that specific CI run and may change as
+the project evolves.
 
-## Continuous Integration
+## Continuous integration
 
-GitHub Actions is configured in `.github/workflows/ci.yml`.
+GitHub Actions runs the backend test suite with coverage, frontend
+linting, and the frontend production build for pushes and pull
+requests targeting `main` or `master`.
 
-It runs backend tests, frontend linting and the frontend production build on pushes and pull requests targeting main or master.
+Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Screenshots
 
-### 1. Authentication
-![Registration and login](screenshots/01-authentication.png)
+| Screen | Preview |
+|---|---|
+| Authentication | ![Evently registration and login](screenshots/01-authentication.png) |
+| Event discovery | ![Evently event listing](screenshots/02-events-dashboard.png) |
+| Ticket booking | ![Evently ticket booking](screenshots/03-ticket-booking.png) |
+| Booking history | ![Evently customer bookings](screenshots/04-my-bookings.png) |
+| Administrator dashboard | ![Evently administrator dashboard](screenshots/05-admin-dashboard.png) |
 
-### 2. Event listing
-![Upcoming events dashboard](screenshots/02-events-dashboard.png)
+## AI usage disclosure
 
-### 3. Ticket booking
-![Ticket booking](screenshots/03-ticket-booking.png)
+AI tools were used for technical explanations, debugging support,
+test design, implementation review, and documentation. Suggestions
+were reviewed and tested during development.
 
-### 4. My bookings
-![Customer booking history](screenshots/04-my-bookings.png)
+`prompts/ChatGPT_AI_Usage.md` is an AI-use disclosure summary,
+not a verbatim conversation transcript. It must not be represented
+as a complete conversation export.
 
-### 5. Administrator dashboard
-![Administrator event management](screenshots/05-admin-dashboard.png)
+## Security notes
 
-## My AI Usage
-
-AI assistance was used for technical explanations, debugging support, test design, implementation review and documentation. Suggestions were reviewed and tested as part of development.
-
-The file `prompts/ChatGPT_AI_Usage.md` is an AI-use disclosure summary, not a verbatim conversation export. If the assessment explicitly requires complete conversation exports, include the original unedited exports separately; do not present this summary as a transcript.
-
-## Security
-
-- Never commit `.env` or real credentials.
-- Set a unique `DJANGO_SECRET_KEY` for each environment.
-- Keep `DJANGO_DEBUG=False` outside local development.
-- Configure production hosts and CORS origins.
-- Use HTTPS in production.
-- Never expose access tokens or passwords.
-
-## License
-
-Specify the applicable license before public distribution.
+- Keep `.env` and all real credentials out of version control.
+- Use a unique, securely generated `DJANGO_SECRET_KEY` per
+  environment.
+- Set `DJANGO_DEBUG=False` outside local development.
+- Configure `DJANGO_ALLOWED_HOSTS` and
+  `CORS_ALLOWED_ORIGINS` for the deployment environment.
+- Serve production traffic over HTTPS.
+- Never expose passwords, secret keys, or JWTs in logs or source
+  control.
