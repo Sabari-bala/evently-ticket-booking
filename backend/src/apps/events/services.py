@@ -138,39 +138,54 @@ class EventHasBookings(Exception):
 
 def update_event(*, event_id, data):
     from django.core.exceptions import ValidationError
+    from django.db.models import Sum
 
-    with transaction.atomic():
-        try:
-            event = Event.objects.select_for_update().get(pk=event_id)
-        except Event.DoesNotExist as exc:
-            raise EventNotFound from exc
+    from apps.events.models import Booking
 
-        for field, value in data.items():
-            setattr(event, field, value)
+    try:
+        with transaction.atomic():
+            try:
+                event = Event.objects.select_for_update().get(pk=event_id)
+            except Event.DoesNotExist as exc:
+                raise EventNotFound from exc
 
-        from django.db.models import Sum
+            for field, value in data.items():
+                setattr(event, field, value)
 
-        from apps.events.models import Booking
+            confirmed_tickets = Booking.objects.filter(
+                event=event,
+                status=Booking.Status.CONFIRMED,
+            ).aggregate(total=Sum("tickets"))["total"] or 0
 
-        confirmed_tickets = Booking.objects.filter(
-            event=event,
-            status=Booking.Status.CONFIRMED,
-        ).aggregate(total=Sum("tickets"))["total"] or 0
+            if event.total_seats < confirmed_tickets:
+                raise ValidationError({
+                    "total_seats": (
+                        "Total seats cannot be less than confirmed bookings."
+                    )
+                })
 
-        if event.total_seats < confirmed_tickets:
-            raise ValidationError({
-                "total_seats": "Total seats cannot be less than confirmed bookings."
-            })
+            if event.available_seats + confirmed_tickets > event.total_seats:
+                raise ValidationError({
+                    "available_seats": (
+                        "Available seats plus confirmed bookings "
+                        "cannot exceed total seats."
+                    )
+                })
 
-        if event.available_seats + confirmed_tickets > event.total_seats:
-            raise ValidationError({
-                "available_seats": "Available seats plus confirmed bookings cannot exceed total seats."
-            })
+            event.full_clean(validate_unique=False)
+            event.save()
 
-        event.full_clean(validate_unique=False)
-        event.save()
+            return event
 
-        return event
+    except IntegrityError as exc:
+        event_code = data.get("event_code")
+
+        if event_code and Event.objects.filter(
+            event_code=event_code
+        ).exclude(pk=event_id).exists():
+            raise EventCodeConflict from exc
+
+        raise
 
 
 def delete_event(*, event_id):

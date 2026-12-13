@@ -1,3 +1,4 @@
+from apps.events.services import EventCodeConflict
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from rest_framework import status
@@ -235,12 +236,33 @@ class EventDetailView(APIView):
             event,
             data=request.data,
         )
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            event_code_error = serializer.errors.get("event_code")
+
+            if (
+                isinstance(event_code_error, dict)
+                and str(event_code_error.get("event_code"))
+                == "This event code is already in use."
+            ):
+                return Response(
+                    {"event_code": "This event code is already in use."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            return Response(
+                serializer.errors,
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
             updated_event = update_event(
                 event_id=event_id,
                 data=serializer.validated_data,
+            )
+        except EventCodeConflict:
+            return Response(
+                {"event_code": "This event code is already in use."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
         except EventNotFound:
             return Response(

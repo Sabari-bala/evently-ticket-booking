@@ -30,6 +30,19 @@ class EventSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def validate_event_code(self, value):
+        if self.instance is not None:
+            duplicate = Event.objects.filter(
+                event_code=value
+            ).exclude(pk=self.instance.pk).exists()
+
+            if duplicate:
+                raise serializers.ValidationError(
+                    {"event_code": "This event code is already in use."}
+                )
+
+        return value
+
     def validate_start_at(self, value):
         from django.utils import timezone
 

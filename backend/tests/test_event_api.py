@@ -169,6 +169,51 @@ def test_admin_can_update_event(admin_user, managed_event):
 
 
 @pytest.mark.django_db
+def test_admin_cannot_update_event_with_duplicate_event_code(
+    admin_user, managed_event
+):
+    second_event = Event.objects.create(
+        event_code="SECOND-001",
+        name="Second Conference",
+        description="Another conference",
+        venue="Chennai",
+        category="Technology",
+        start_at=timezone.now() + timedelta(days=20),
+        ticket_price=Decimal("500.00"),
+        total_seats=100,
+        available_seats=100,
+        created_by=admin_user,
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin_user)
+
+    response = client.put(
+        f"/api/events/{managed_event.id}",
+        {
+            "event_code": second_event.event_code,
+            "name": managed_event.name,
+            "description": managed_event.description,
+            "venue": managed_event.venue,
+            "category": managed_event.category,
+            "start_at": managed_event.start_at.isoformat(),
+            "ticket_price": str(managed_event.ticket_price),
+            "total_seats": managed_event.total_seats,
+            "available_seats": managed_event.available_seats,
+        },
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert response.data == {
+        "event_code": "This event code is already in use."
+    }
+
+    managed_event.refresh_from_db()
+    assert managed_event.event_code == "MANAGE-001"
+
+
+@pytest.mark.django_db
 def test_regular_user_cannot_update_event(regular_user, managed_event):
     client = APIClient()
     client.force_authenticate(user=regular_user)
