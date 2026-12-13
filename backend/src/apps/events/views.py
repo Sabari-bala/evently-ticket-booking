@@ -1,4 +1,3 @@
-from apps.events.services import EventCodeConflict
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from rest_framework import status
