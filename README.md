@@ -81,7 +81,7 @@ to keep ticket inventory and booking records consistent.
 │   ├── package.json
 │   └── package-lock.json
 ├── prompts/
-│   └── ChatGPT_AI_Usage.md
+│   └── AI_Usage.md
 ├── screenshots/
 └── .env.example
 ```
@@ -251,7 +251,7 @@ npm run build
 ### Latest verified CI results
 
 The latest successful GitHub Actions run on `main`
-([run #49112599373](https://github.com/Sabari-bala/evently-ticket-booking/actions/runs/49112599373))
+([run #49143495673](https://github.com/Sabari-bala/evently-ticket-booking/actions/runs/49143495673))
 reported:
 
 | Check | Result |
@@ -260,7 +260,6 @@ reported:
 | Backend application coverage | 100% (509 statements, 0 missed) |
 | Frontend lint | 0 warnings, 0 errors |
 | Frontend production build | Passed |
-| npm audit | 0 vulnerabilities reported |
 
 These figures describe that specific CI run and may change as
 the project evolves.
@@ -283,15 +282,18 @@ Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 | Booking history | ![Evently customer bookings](screenshots/04-my-bookings.png) |
 | Administrator dashboard | ![Evently administrator dashboard](screenshots/05-admin-dashboard.png) |
 
-## AI usage disclosure
+## AI-assisted development
 
-AI tools were used for technical explanations, debugging support,
-test design, implementation review, and documentation. Suggestions
-were reviewed and tested during development.
+ChatGPT and DeepSeek supported different stages of this project. I
+used them for technical explanations, planning, debugging, test
+design, implementation review, and documentation. I reviewed
+suggestions, made implementation decisions, integrated changes, and
+verified the application through tests and CI.
 
-`prompts/ChatGPT_AI_Usage.md` is an AI-use disclosure summary,
-not a verbatim conversation transcript. It must not be represented
-as a complete conversation export.
+The development record in [`prompts/AI_Usage.md`](prompts/AI_Usage.md)
+summarizes how each tool was used. It is a disclosure summary, not a
+prompt archive or verbatim conversation transcript. No conversation
+threads or full chat exports are included.
 
 ## Security notes
 
