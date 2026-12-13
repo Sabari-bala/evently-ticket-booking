@@ -256,8 +256,8 @@ reported:
 
 | Check | Result |
 |---|---:|
-| Backend tests | 87 passed |
-| Backend application coverage | 99% (507 statements, 5 missed) |
+| Backend tests | 97 passed |
+| Backend application coverage | 100% (509 statements, 0 missed) |
 | Frontend lint | 0 warnings, 0 errors |
 | Frontend production build | Passed |
 | npm audit | 0 vulnerabilities reported |
