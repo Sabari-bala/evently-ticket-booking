@@ -69,7 +69,7 @@ The final successful GitHub Actions run on `main`
 reported:
 
 - Backend tests: **97 passed**.
-- Backend application coverage: **100%** (509 statements, 0 missed).
+- Backend application coverage: **100%** (508 statements, 0 missed).
 - Frontend lint: **0 warnings and 0 errors**.
 - Frontend production build: **successful**.
 

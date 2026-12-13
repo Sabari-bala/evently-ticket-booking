@@ -257,7 +257,7 @@ reported:
 | Check | Result |
 |---|---:|
 | Backend tests | 97 passed |
-| Backend application coverage | 100% (509 statements, 0 missed) |
+| Backend application coverage | 100% (508 statements, 0 missed) |
 | Frontend lint | 0 warnings, 0 errors |
 | Frontend production build | Passed |
 
