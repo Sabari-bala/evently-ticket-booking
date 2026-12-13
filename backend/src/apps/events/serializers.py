@@ -83,14 +83,7 @@ class EventSerializer(serializers.ModelSerializer):
             })
 
         if self.instance is not None:
-            from django.db.models import Sum
-
-            from apps.events.models import Booking
-
-            confirmed_tickets = Booking.objects.filter(
-                event=self.instance,
-                status=Booking.Status.CONFIRMED,
-            ).aggregate(total=Sum("tickets"))["total"] or 0
+            confirmed_tickets = self.instance.confirmed_booking_tickets()
 
             effective_total = attrs.get(
                 "total_seats", self.instance.total_seats

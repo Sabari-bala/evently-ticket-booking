@@ -140,9 +140,6 @@ class EventHasBookings(Exception):
 
 def update_event(*, event_id, data):
     from django.core.exceptions import ValidationError
-    from django.db.models import Sum
-
-    from apps.events.models import Booking
 
     try:
         with transaction.atomic():
@@ -151,10 +148,7 @@ def update_event(*, event_id, data):
             except Event.DoesNotExist as exc:
                 raise EventNotFound from exc
 
-            confirmed_tickets = Booking.objects.filter(
-                event=event,
-                status=Booking.Status.CONFIRMED,
-            ).aggregate(total=Sum("tickets"))["total"] or 0
+            confirmed_tickets = event.confirmed_booking_tickets()
 
             intended_total = data.get("total_seats", event.total_seats)
 

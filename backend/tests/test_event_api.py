@@ -417,3 +417,41 @@ def test_admin_update_ignores_manually_supplied_available_seats(
 
     managed_event.refresh_from_db()
     assert managed_event.available_seats == 98
+
+
+@pytest.mark.django_db
+def test_admin_update_returns_400_on_service_event_code_conflict(
+    admin_user, managed_event, monkeypatch
+):
+    """View maps a service-raised EventCodeConflict to a 400 response."""
+    from apps.events import views as events_views
+    from apps.events.services import EventCodeConflict
+
+    def raise_conflict(*args, **kwargs):
+        raise EventCodeConflict()
+
+    monkeypatch.setattr(events_views, "update_event", raise_conflict)
+
+    client = APIClient()
+    client.force_authenticate(user=admin_user)
+
+    payload = {
+        "event_code": managed_event.event_code,
+        "name": "Updated Name",
+        "description": managed_event.description,
+        "venue": managed_event.venue,
+        "category": managed_event.category,
+        "start_at": managed_event.start_at.isoformat(),
+        "ticket_price": str(managed_event.ticket_price),
+        "total_seats": managed_event.total_seats,
+        "available_seats": managed_event.available_seats,
+    }
+
+    response = client.put(
+        f"/api/events/{managed_event.id}",
+        payload,
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert response.data == {"event_code": "This event code is already in use."}
