@@ -68,6 +68,13 @@ class Event(models.Model):
     def __str__(self):
         return f"{self.name} ({self.event_code})"
 
+    def confirmed_booking_tickets(self):
+        """Return total tickets across confirmed bookings for this event."""
+        return self.bookings.filter(
+            status="CONFIRMED"
+        ).aggregate(total=models.Sum("tickets"))["total"] or 0
+
+
 class Booking(models.Model):
     class Status(models.TextChoices):
         CONFIRMED = "CONFIRMED", "Confirmed"

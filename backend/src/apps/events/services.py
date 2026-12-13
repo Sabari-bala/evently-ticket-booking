@@ -9,6 +9,8 @@ class EventCodeConflict(Exception):
 
 
 def create_event(*, data, created_by):
+    data = dict(data)
+    data["available_seats"] = data["total_seats"]
     event = Event(**data, created_by=created_by)
 
     try:
@@ -149,28 +151,38 @@ def update_event(*, event_id, data):
             except Event.DoesNotExist as exc:
                 raise EventNotFound from exc
 
-            for field, value in data.items():
-                setattr(event, field, value)
-
             confirmed_tickets = Booking.objects.filter(
                 event=event,
                 status=Booking.Status.CONFIRMED,
             ).aggregate(total=Sum("tickets"))["total"] or 0
 
-            if event.total_seats < confirmed_tickets:
+            intended_total = data.get("total_seats", event.total_seats)
+
+            if intended_total < confirmed_tickets:
                 raise ValidationError({
                     "total_seats": (
                         "Total seats cannot be less than confirmed bookings."
                     )
                 })
 
-            if event.available_seats + confirmed_tickets > event.total_seats:
+            correct_available = intended_total - confirmed_tickets
+
+            if (
+                "available_seats" in data
+                and data["available_seats"] + confirmed_tickets > intended_total
+            ):
                 raise ValidationError({
                     "available_seats": (
                         "Available seats plus confirmed bookings "
                         "cannot exceed total seats."
                     )
                 })
+
+            for field, value in data.items():
+                if field != "available_seats":
+                    setattr(event, field, value)
+
+            event.available_seats = correct_available
 
             event.full_clean(validate_unique=False)
             event.save()

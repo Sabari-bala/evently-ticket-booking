@@ -18,7 +18,6 @@ const emptyForm = {
   start_at: '',
   ticket_price: '',
   total_seats: '',
-  available_seats: '',
 }
 
 function toLocalDateTime(value) {
@@ -121,7 +120,6 @@ export default function AdminDashboard() {
       start_at: toLocalDateTime(event.start_at),
       ticket_price: event.ticket_price,
       total_seats: event.total_seats,
-      available_seats: event.available_seats,
     })
     setShowForm(true)
   }
@@ -140,7 +138,6 @@ export default function AdminDashboard() {
       start_at: new Date(form.start_at).toISOString(),
       ticket_price: Number(form.ticket_price).toFixed(2),
       total_seats: Number(form.total_seats),
-      available_seats: Number(form.available_seats),
     }
 
     try {
@@ -360,7 +357,7 @@ export default function AdminDashboard() {
               <label className="text-sm font-medium text-slate-700">Event date and time<input required type="datetime-local" name="start_at" value={form.start_at} onChange={updateField} className={inputClass} /></label>
               <label className="text-sm font-medium text-slate-700">Ticket price (₹)<input required type="number" min="0.01" step="0.01" name="ticket_price" value={form.ticket_price} onChange={updateField} className={inputClass} placeholder="499.00" /></label>
               <label className="text-sm font-medium text-slate-700">Total seats<input required type="number" min="1" name="total_seats" value={form.total_seats} onChange={updateField} className={inputClass} placeholder="100" /></label>
-              <label className="text-sm font-medium text-slate-700">Available seats<input required type="number" min="0" name="available_seats" value={form.available_seats} onChange={updateField} className={inputClass} placeholder="100" /></label>
+              <p className="self-end pb-3 text-xs leading-relaxed text-slate-500">Available seats are calculated automatically from confirmed bookings.</p>
               <div className="flex justify-end gap-3 border-t border-slate-100 pt-5 sm:col-span-2">
                 <button type="button" onClick={() => setShowForm(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
                 <button disabled={saving} type="submit" className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{saving ? 'Saving...' : editing ? 'Save changes' : 'Create event'}</button>

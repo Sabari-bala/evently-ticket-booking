@@ -29,6 +29,9 @@ class EventSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+        extra_kwargs = {
+            "available_seats": {"required": False},
+        }
 
     def validate_event_code(self, value):
         if self.instance is not None:
@@ -92,18 +95,10 @@ class EventSerializer(serializers.ModelSerializer):
             effective_total = attrs.get(
                 "total_seats", self.instance.total_seats
             )
-            effective_available = attrs.get(
-                "available_seats", self.instance.available_seats
-            )
 
             if effective_total < confirmed_tickets:
                 raise serializers.ValidationError({
                     "total_seats": "Total seats cannot be less than confirmed bookings."
-                })
-
-            if effective_available + confirmed_tickets > effective_total:
-                raise serializers.ValidationError({
-                    "available_seats": "Available seats plus confirmed bookings cannot exceed total seats."
                 })
 
         return attrs

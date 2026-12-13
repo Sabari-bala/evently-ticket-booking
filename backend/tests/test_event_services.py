@@ -174,3 +174,159 @@ def test_delete_event_rejects_missing_event():
 def test_add_event_seats_rejects_missing_event():
     with pytest.raises(EventNotFound):
         add_event_seats(event_id=999999, seats=5)
+
+
+@pytest.mark.django_db
+def test_event_available_seats_derived_from_confirmed_bookings(
+    service_admin, service_user
+):
+    event = Event.objects.create(
+        event_code="DERIVE-100",
+        name="Derived Availability Event",
+        description="Derived availability test",
+        venue="Test Venue",
+        category="Technology",
+        start_at=timezone.now() + timedelta(days=10),
+        ticket_price=Decimal("100.00"),
+        total_seats=100,
+        available_seats=100,
+        created_by=service_admin,
+    )
+
+    create_booking(event_id=event.pk, user=service_user, tickets=2)
+
+    updated = update_event(event_id=event.pk, data={"name": "Renamed"})
+
+    assert updated.available_seats == 98
+
+
+@pytest.mark.django_db
+def test_update_event_increases_available_seats_when_capacity_grows(
+    service_admin, service_user
+):
+    event = Event.objects.create(
+        event_code="GROW-100",
+        name="Grow Capacity Event",
+        description="Capacity growth test",
+        venue="Test Venue",
+        category="Technology",
+        start_at=timezone.now() + timedelta(days=10),
+        ticket_price=Decimal("100.00"),
+        total_seats=100,
+        available_seats=100,
+        created_by=service_admin,
+    )
+
+    create_booking(event_id=event.pk, user=service_user, tickets=2)
+
+    updated = update_event(event_id=event.pk, data={"total_seats": 120})
+
+    assert updated.total_seats == 120
+    assert updated.available_seats == 118
+
+
+@pytest.mark.django_db
+def test_update_event_decreases_available_seats_when_capacity_shrinks(
+    service_admin, service_user
+):
+    event = Event.objects.create(
+        event_code="SHRINK-100",
+        name="Shrink Capacity Event",
+        description="Capacity shrink test",
+        venue="Test Venue",
+        category="Technology",
+        start_at=timezone.now() + timedelta(days=10),
+        ticket_price=Decimal("100.00"),
+        total_seats=100,
+        available_seats=100,
+        created_by=service_admin,
+    )
+
+    create_booking(event_id=event.pk, user=service_user, tickets=2)
+
+    updated = update_event(event_id=event.pk, data={"total_seats": 90})
+
+    assert updated.total_seats == 90
+    assert updated.available_seats == 88
+
+
+@pytest.mark.django_db
+def test_update_event_ignores_manually_supplied_available_seats(
+    service_admin, service_user
+):
+    event = Event.objects.create(
+        event_code="OVERRIDE-100",
+        name="Override Attempt Event",
+        description="Override attempt test",
+        venue="Test Venue",
+        category="Technology",
+        start_at=timezone.now() + timedelta(days=10),
+        ticket_price=Decimal("100.00"),
+        total_seats=100,
+        available_seats=100,
+        created_by=service_admin,
+    )
+
+    create_booking(event_id=event.pk, user=service_user, tickets=2)
+
+    updated = update_event(
+        event_id=event.pk,
+        data={"available_seats": 96},
+    )
+
+    assert updated.available_seats == 98
+
+
+@pytest.mark.django_db
+def test_cancelled_bookings_excluded_from_confirmed_count(
+    service_admin, service_user
+):
+    event = Event.objects.create(
+        event_code="CANCELLED-100",
+        name="Cancellation Exclusion Event",
+        description="Cancellation exclusion test",
+        venue="Test Venue",
+        category="Technology",
+        start_at=timezone.now() + timedelta(days=10),
+        ticket_price=Decimal("100.00"),
+        total_seats=100,
+        available_seats=100,
+        created_by=service_admin,
+    )
+
+    booking = create_booking(
+        event_id=event.pk,
+        user=service_user,
+        tickets=2,
+    )
+
+    cancel_booking(booking_id=booking.pk, user=service_user)
+
+    updated = update_event(event_id=event.pk, data={"name": "Renamed"})
+
+    assert updated.available_seats == 100
+
+
+@pytest.mark.django_db
+def test_add_event_seats_with_confirmed_bookings_increases_both(
+    service_admin, service_user
+):
+    event = Event.objects.create(
+        event_code="ADDSEATS-100",
+        name="Add Seats Event",
+        description="Add seats test",
+        venue="Test Venue",
+        category="Technology",
+        start_at=timezone.now() + timedelta(days=10),
+        ticket_price=Decimal("100.00"),
+        total_seats=100,
+        available_seats=100,
+        created_by=service_admin,
+    )
+
+    create_booking(event_id=event.pk, user=service_user, tickets=2)
+
+    updated = add_event_seats(event_id=event.pk, seats=10)
+
+    assert updated.total_seats == 110
+    assert updated.available_seats == 108

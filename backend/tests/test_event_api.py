@@ -377,3 +377,43 @@ def test_event_detail_returns_not_found_for_unknown_event():
 
     assert response.status_code == 404
     assert response.data["detail"] == "Event not found."
+
+
+@pytest.mark.django_db
+def test_admin_update_ignores_manually_supplied_available_seats(
+    admin_user, managed_event, regular_user
+):
+    from apps.events.services import create_booking
+
+    create_booking(
+        event_id=managed_event.id,
+        user=regular_user,
+        tickets=2,
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=admin_user)
+
+    payload = {
+        "event_code": managed_event.event_code,
+        "name": managed_event.name,
+        "description": managed_event.description,
+        "venue": managed_event.venue,
+        "category": managed_event.category,
+        "start_at": managed_event.start_at.isoformat(),
+        "ticket_price": str(managed_event.ticket_price),
+        "total_seats": 100,
+        "available_seats": 96,
+    }
+
+    response = client.put(
+        f"/api/events/{managed_event.id}",
+        payload,
+        format="json",
+    )
+
+    assert response.status_code == 200
+    assert response.data["available_seats"] == 98
+
+    managed_event.refresh_from_db()
+    assert managed_event.available_seats == 98
